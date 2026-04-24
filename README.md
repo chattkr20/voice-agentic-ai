@@ -13,21 +13,28 @@ Speak a question about the LMS (e.g., *"Which instructor is teaching Alice Johns
 ## Project structure
 
 ```
-voice-lms/
-├── live_mic.py          # Live mic transcription loop (terminal) + reusable MicRecorder class
-├── live.py              # Batch transcription of .flac audio files
-├── voice_lms_agent.py   # Terminal-based voice agent (mic → Whisper → MCP LMS)
-├── whisper_llm.py       # Simple single-file transcription script
-├── graph.py             # Accuracy vs. time plots across Whisper model sizes
+voice-agentic-ai/
+├── live_mic.py              # Live mic transcription loop (terminal) + reusable MicRecorder class
+├── voice_lms_agent.py       # Terminal-based voice agent (mic → Whisper → MCP LMS)
 ├── MCP_LMS/
 │   └── MCP_Complete_Final/
-│       ├── app.py       # Streamlit UI with 🎤 mic button
-│       ├── server.py    # MCP server exposing LMS tools
-│       ├── client.py    # MCP client
-│       ├── data.csv     # Student data
-│       ├── courses.csv  # Course catalog
+│       ├── app.py           # Streamlit UI with 🎤 mic button
+│       ├── server.py        # MCP server exposing LMS tools
+│       ├── client.py        # MCP client
+│       ├── data.csv         # Student data
+│       ├── courses.csv      # Course catalog
 │       └── enrollments.csv
-└── Single_speaker/      # Whisper transcription outputs across model sizes
+├── benchmarks/              # Model size evaluation scripts and outputs
+│   ├── live.py              # Batch transcription of .flac audio files
+│   ├── whisper_llm.py       # Single-file transcription test
+│   ├── graph.py             # Accuracy vs. runtime plots across model sizes
+│   ├── acc_vs_time.png
+│   ├── acc_vs_time1.png
+│   ├── whisper.pdf          # Whisper reference paper
+│   ├── debate_transcripts/  # Multi-speaker benchmark outputs
+│   └── single_speaker/      # Single-speaker outputs across model sizes
+├── requirements.txt
+└── .gitignore
 ```
 
 ## Setup
@@ -42,6 +49,8 @@ Create a `.env` file inside `MCP_LMS/MCP_Complete_Final/`:
 ```
 GOOGLE_API_KEY=your_key_here
 ```
+
+The key can be obtained from [Google AI Studio](https://aistudio.google.com/). Click **"Create API Key"** and copy the generated key into your `.env` file.
 
 ## Running
 
