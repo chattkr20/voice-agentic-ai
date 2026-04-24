@@ -1,0 +1,10 @@
+openai-whisper
+sounddevice
+numpy
+tqdm
+matplotlib
+streamlit
+pandas
+mcp
+google-genai
+python-dotenv

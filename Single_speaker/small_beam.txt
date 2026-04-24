@@ -1,0 +1,19 @@
+[0.00 - 5.76]  Ever wonder why AI systems convert speech to text and then back to speech instead of just
+[5.76 - 12.40]  sticking to voice? Well, we've got the answer for you. Now you might ask, why not just do everything
+[12.40 - 23.92]  in voice? The answer comes down to some practical and compelling reasons for leveraging this speech
+[23.92 - 30.72]  to text followed by text processing, then text to speech. First and foremost, it's all about
+[30.72 - 35.76]  efficiency. We're transforming speech into text, then processing it by converting it to numerical
+[35.76 - 41.60]  vectors or features for machine learning models, streamlines a process and speeds up AI decision
+[41.60 - 48.00]  making and predictions. Then comes the quality improvement. There is so much text data that
+[48.00 - 54.72]  we can train large language models on. So all we if we just take the voice and turn it into text,
+[54.72 - 59.92]  then we get all this quality benefits for free of all kinds of tasks you can do with it. Then all
+[59.92 - 67.84]  we have to do is map it back to voice. This three step method, voice to text, text processing, and
+[67.84 - 72.80]  then text back to speech sets a stage for seamless integration of other text based applications
+[72.80 - 79.28]  in the middle step, enhancing the AI's versatility. It's very on top is high quality, tailored and
+[79.28 - 84.72]  controlled responses, thanks to large language. Popular AI voice assistants like Siri, Google
+[84.72 - 89.84]  Assistant, and Amazon Alexa all utilize this speech to text and text to speech conversion process
+[89.84 - 95.84]  to better understand your spoken requests and provide accurate audible responses. Ultimately,
+[95.84 - 100.88]  by converting speech to text, processing in text, and then converting it back to speech again,
+[100.96 - 105.60]  AI developers craft system that are more efficient, higher quality, and adaptable,
+[105.60 - 116.80]  a definite win-win situation for all.
+Time taken: 32.06549725000514 seconds

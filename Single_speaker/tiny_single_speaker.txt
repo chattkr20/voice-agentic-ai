@@ -1,0 +1,21 @@
+[0.00 - 5.84]  ever wonder why AI systems convert speech to text and then back to speech instead of just
+[5.84 - 12.64]  sticking to voice. Well, we've got the answer for you. How you might ask? Why not just do everything in
+[12.64 - 14.08]  voice.
+[18.96 - 24.72]  The answer comes down to some practical and compelling reasons for leveraging this speech to text
+[24.72 - 31.20]  followed by text processing, then text speech. First and foremost, it's all about fishy.
+[31.76 - 35.76]  We're exploring speech and attacks, then processing it by converting it to numerical
+[35.76 - 41.36]  vectors or features from machine learning models, streamlines a process and speeds up AI's
+[41.36 - 47.92]  decision making and predictions. Then comes the quality improvement. There is so much text data
+[47.92 - 54.08]  that we can train large language models on. So, all we if if we just take the voice and turn it into
+[54.08 - 59.52]  text, then we get all this quality benefits for free of all kinds of tasks we can do with it.
+[59.52 - 67.76]  Then all we have to do is map it back to voice. This three step method, voice detects, text processing,
+[67.76 - 72.80]  and then text back to speech. Theta stage for seamless integration, other text-based applications
+[72.80 - 78.80]  in the middle scale and handling the AI's versatile. It's hurry on top, is high quality,
+[78.80 - 81.12]  tailored and controlled responses, thanks to large language.
+[82.08 - 87.28]  Pop your AI voice systems, like theory, Google Assistant, and Amazon Alexa, all utilize this
+[87.28 - 92.32]  speech-to-text and text-to-speech conversion process to better understand your spoken requests
+[92.32 - 97.68]  and provide accurate, audible responses. Ultimately, like converting to speech-to-text,
+[97.68 - 101.76]  processing and text, and then converting it back to speech again AI developers'
+[101.84 - 105.52]  craft system that are more efficient, higher quality, and adaptable.
+[105.52 - 116.96]  A definite win-win situation for all.
+Time taken: 3.2157606250038953 seconds

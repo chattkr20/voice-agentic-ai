@@ -1,0 +1,24 @@
+[0.00 - 6.56]  Ever wonder why AI systems convert speech to text and then back to speech instead of just sticking to voice?
+[7.28 - 9.28]  Well, we've got the answer for you.
+[9.92 - 12.88]  Now you might ask, why not just do everything in voice?
+[18.88 - 24.72]  The answer comes down to some practical and compelling reasons for leveraging this speech to text
+[24.72 - 28.08]  followed by text processing, then text to speech.
+[28.88 - 31.52]  First and foremost, it's all about efficiency.
+[31.52 - 36.24]  We're transforming speech into text, then processing it by converting it to numerical vectors
+[36.24 - 43.04]  or features for machine learning models, streamlines a process, and speeds up AI's decision-making and predictions.
+[43.92 - 45.92]  Then comes the quality improvement.
+[46.32 - 50.08]  There is so much text data that we can train large language models off.
+[50.08 - 54.64]  So all we if we just take the voice and turn it into text,
+[54.72 - 58.96]  then we get all this quality benefits for free of all kinds of tasks we can do with it.
+[59.52 - 62.24]  Then all we have to do is map the task, the voice.
+[63.12 - 71.28]  This three-step method, voice to text, text processing, and then text back to speech, sets a stage for seamless integration
+[71.28 - 75.36]  for other text-based applications in the middle step, enhancing the AI's versatility.
+[76.08 - 81.20]  It's hurry on top is high quality tailored and control responses thanks to large language.
+[82.16 - 86.24]  Popular AI voice assistants like Siri, Google Assistant, and Amazon Alexa
+[86.24 - 89.84]  all utilize this speech-to-text and text-to-speech conversion process
+[89.84 - 94.48]  to better understand your spoken requests and provide accurate audible responses.
+[95.12 - 98.80]  Ultimately, by converting speech to text, processing in text,
+[98.80 - 103.52]  and then converting it back to speech again, AI developers craft system that are more efficient,
+[103.52 - 105.52]  higher quality, and adaptable.
+[105.52 - 107.52]  A definite win-win situation for all.
+Time taken: 17.00997549999738 seconds

@@ -1,0 +1,22 @@
+[0.00 - 6.60]  Ever wonder why AI systems convert speech to text and then back to speech instead of just sticking to voice?
+[7.38 - 9.02]  Well, we've got the answer for you.
+[10.00 - 12.94]  Now you might ask, why not just do everything in voice?
+[18.58 - 24.52]  The answer comes down to some practical and compelling reasons for leveraging this speech to text,
+[24.80 - 28.12]  followed by text processing, then text to speech.
+[28.12 - 31.20]  First and foremost, it's all about efficiency.
+[31.86 - 38.64]  Transforming speech into text, then processing it by converting it to numerical vectors or features from machine learning models
+[38.64 - 43.06]  streamlines a process and speeds up AI's decision-making and predictions.
+[43.68 - 45.70]  Then comes the quality improvement.
+[46.36 - 49.92]  There is so much text data that we can train large language models on.
+[49.92 - 59.12]  So if we just take the voice and turn it into text, then we get all this quality benefits for free of all kinds of tasks we can do with it.
+[59.52 - 62.34]  Then all we have to do is map it back to voice.
+[62.34 - 69.34]  This three-step method, voice to text, text processing, and then text back to speech,
+[69.58 - 75.40]  sets the stage for seamless integration with other text-based applications in the middle step, enhancing the AI's versatility.
+[76.26 - 81.54]  The turn on top is high-quality, tailored and controlled responses thanks to large language models.
+[81.54 - 89.70]  Popular AI voice assistants like Siri, Google Assistant, and Amazon Alexa all utilize this speech-to-text and text-to-speech conversion process
+[89.70 - 94.48]  to better understand your spoken requests and provide accurate, audible responses.
+[95.26 - 100.74]  Ultimately, by converting speech-to-text, processing in text, and then converting it back to speech again,
+[101.10 - 105.32]  AI developers craft systems that are more efficient, higher quality, and adaptable.
+[105.32 - 107.66]  A definite win-win situation for all.
+[111.54 - 116.86]  Of course, for the Youtube all you can get there, wow.
+Time taken: 113.05059900000197 seconds

@@ -1,0 +1,20 @@
+[0.00 - 5.12]  Ever wonder why AI systems convert speech to text and then back to speech
+[5.12 - 8.88]  instead of just sticking to voice? Well, we've got the answer for you.
+[9.92 - 12.88]  Now you might ask, why not just do everything in voice?
+[18.88 - 24.00]  The answer comes down to some practical and compelling reasons for leveraging this speech
+[24.00 - 29.84]  to text followed by text processing, then text to speech. First and foremost,
+[29.84 - 35.12]  it's all about efficiency. We're transforming speech into text, then processing it by converting
+[35.12 - 40.72]  it to numerical vectors or features from machine learning models, streamlines a process, and speeds
+[40.72 - 47.68]  up AI decision making and predictions. Then comes the quality improvement. There is so much text
+[47.68 - 54.72]  data that we can train large language models on. So if we just take the voice and turn it into text,
+[54.72 - 59.52]  then we get all this quality benefits for free of all kinds of tasks we can do with it.
+[59.52 - 67.12]  Then all we have to do is map it back to voice. This three-step method, voice to text, text
+[67.12 - 72.24]  processing, and then text back to speech sets the stage for seamless integration with other text-based
+[72.24 - 78.80]  applications in the middle step, enhancing the AI's versatility. It's hurry on top is high quality
+[78.80 - 84.00]  tailored and controlled responses thanks to large language models. Popular AI voice assistants like
+[84.00 - 88.80]  Siri, Google Assistant, and Amazon Alexa all utilize this speech to text and text to speech
+[88.80 - 94.56]  conversion process to better understand your spoken requests and provide accurate audible responses.
+[95.20 - 100.08]  Ultimately, by converting speech to text, processing in text, and then converting it back to
+[100.08 - 104.40]  speech again, AI developers craft systems that are more efficient, higher quality,
+[104.40 - 117.84]  and adaptable. A definite win-win situation for all.
+Time taken: 46.339542208996136 seconds

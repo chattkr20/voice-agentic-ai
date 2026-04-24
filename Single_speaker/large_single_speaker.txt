@@ -1,0 +1,34 @@
+[0.16 - 4.00]  Ever wonder why AI systems convert speech to text
+[4.00 - 6.64]  and then back to speech instead of just sticking to voice?
+[7.36 - 9.04]  Well, we've got the answer for you.
+[10.00 - 15.92]  Now you might ask, why not just do everything in voice?
+[18.96 - 22.80]  The answer comes down to some practical and compelling reasons
+[22.80 - 28.08]  for leveraging this speech to text, followed by text processing, then text to speech.
+[28.08 - 31.68]  First and foremost, it's all about efficiency.
+[31.68 - 36.48]  Transforming speech into text, then processing it by converting it to numerical vectors
+[36.48 - 38.88]  or features for machine learning models,
+[38.88 - 43.12]  streamlines a process and speeds up AI decision making and predictions.
+[43.92 - 45.68]  Then comes the quality improvement.
+[46.32 - 50.16]  There is so much text data that we can train large language models on.
+[50.16 - 54.72]  So if we just take the voice and turn it into text,
+[54.72 - 57.28]  then we get all this quality benefits for free
+[57.28 - 58.00]  of all kinds of things.
+[58.00 - 58.08]  So if we just take the voice and turn it into text, then we get all this quality benefits for free of all kinds of things.
+[58.08 - 58.32]  So if we just take the voice and turn it into text, then we get all this quality benefits for free of all kinds of things.
+[58.32 - 59.52]  So if we just take the voice and turn it into text, then we get all this quality benefits for free of all kinds of things.
+[59.52 - 62.32]  Then all we have to do is map it back to voice.
+[63.12 - 69.52]  This three-step method, voice to text, text processing, and then text back to speech,
+[69.52 - 73.84]  sets the stage for seamless integration with other text-based applications in the middle step,
+[73.84 - 75.44]  enhancing the AI's versatility.
+[76.08 - 82.16]  It's hurry on top is high-quality, tailored and controlled responses, thanks to large language models.
+[82.16 - 86.24]  Popular AI voice assistants like Theory, Google Assistant, and Amazon Alexa
+[86.24 - 88.00]  all utilize this speech to text
+[88.00 - 89.84]  and text-to-speech conversion process
+[89.84 - 92.32]  to better understand your spoken requests
+[92.32 - 94.56]  and provide accurate, audible responses.
+[95.20 - 97.68]  Ultimately, by converting speech to text,
+[97.68 - 98.80]  processing in text,
+[98.80 - 100.88]  and then converting it back to speech again,
+[100.88 - 105.60]  AI developers craft systems that are more efficient, higher quality, and adaptable.
+[105.60 - 117.92]  A definite win-win situation for all.
+Time taken: 118.10019308399933 seconds
