@@ -4,7 +4,7 @@ import contextlib
 import io
 import queue
 import time
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import numpy.typing as npt
@@ -56,6 +56,82 @@ class MicRecorder:
         if not chunks:
             return np.zeros(SAMPLE_RATE, dtype=np.float32)
         return np.concatenate(chunks, axis=0)
+
+
+# ── hands-free single utterance (used by the Streamlit hands-free mode) ───────
+
+def record_utterance(
+    max_wait_seconds: float = 8.0,
+    silence_threshold: float = 0.01,
+    silence_seconds: float = 1.0,
+    min_phrase_seconds: float = 1.0,
+    max_phrase_seconds: float = 30.0,
+    block_seconds: float = 0.25,
+    should_stop: Optional[Callable[[], bool]] = None,
+    on_tick: Optional[Callable[[float, bool], None]] = None,
+) -> Optional[npt.NDArray[np.float32]]:
+    """Listen until one spoken phrase ends (RMS energy VAD, same rules as voice_lms_agent).
+
+    Returns the phrase audio, or None if nobody spoke within max_wait_seconds or
+    should_stop() returned True. on_tick(rms, speaking) runs once per block; Streamlit
+    uses it to update a placeholder, which is also where a rerun can interrupt us.
+    The input stream is always closed on return or exception.
+    """
+    q: queue.Queue[Tuple[float, npt.NDArray[np.float32]]] = queue.Queue()
+
+    def callback(
+        indata: npt.NDArray[np.float32],
+        frames: int,
+        time_info: Dict[str, float],
+        status: sd.CallbackFlags,
+    ) -> None:
+        q.put((time.monotonic(), indata.copy()))
+
+    phrase_chunks: List[npt.NDArray[np.float32]] = []
+    speaking = False
+    last_voice_time = 0.0
+    started = time.monotonic()
+
+    with sd.InputStream(
+        samplerate=SAMPLE_RATE,
+        channels=1,
+        dtype="float32",
+        blocksize=int(SAMPLE_RATE * block_seconds),
+        callback=callback,
+    ):
+        while True:
+            if should_stop is not None and should_stop():
+                return None
+            try:
+                captured_at, chunk = q.get(timeout=max(1.0, 4 * block_seconds))
+            except queue.Empty:  # the mic stopped delivering audio
+                if speaking or time.monotonic() - started >= max_wait_seconds:
+                    return None
+                continue
+
+            rms = float(np.sqrt(np.mean(np.square(chunk))))
+            if rms >= silence_threshold:
+                speaking = True
+                last_voice_time = captured_at
+                phrase_chunks.append(chunk)
+            elif speaking:
+                phrase_chunks.append(chunk)
+
+            if on_tick is not None:
+                on_tick(rms, speaking)
+            if not speaking and captured_at - started >= max_wait_seconds:
+                return None
+
+            phrase_seconds = len(phrase_chunks) * block_seconds
+            if speaking and (
+                captured_at - last_voice_time >= silence_seconds
+                or phrase_seconds >= max_phrase_seconds
+            ):
+                audio = np.concatenate(phrase_chunks, axis=0)
+                if len(audio) / SAMPLE_RATE >= min_phrase_seconds:
+                    return audio
+                phrase_chunks = []  # too short: a noise blip, keep listening
+                speaking = False
 
 
 def transcribe_audio(model: Whisper, audio: npt.NDArray[np.float32]) -> str:

@@ -7,6 +7,7 @@ An AI-powered Learning Management System (LMS) dashboard that allows users to qu
 - **Automated SQL Generation**: Translates user prompts into complex SQL joins across multiple tables.
 - **In-Memory SQL Execution**: Processes queries safely in an isolated SQLite environment using Pandas.
 - **Headless Architecture**: Decouples data logic (Server) from the presentation layer (Client/Dashboard).
+- **Voice In, Voice Out**: Ask with the 🎤 button (Whisper) and hear the answer read aloud with Inworld TTS; an optional **Hands-free mode** listens, answers and listens again.
 
 ## 🏗️ Architecture
 The system follows a Client-Server model over MCP:
@@ -36,6 +37,12 @@ The system follows a Client-Server model over MCP:
    ```
    The key can be obtained from the [Google AI Studio](https://aistudio.google.com/api-keys).
    Click "Create API Key" and copy the generated key into your `.env` file.
+3. **Spoken answers (optional)**:
+   Add the Base64 credential of a Standard Inworld API key (platform.inworld.ai → Settings → API Keys) to the same `.env`:
+   ```
+   INWORLD_API_KEY=your_inworld_base64_credential
+   ```
+   Without it the dashboard works as before, text only. The voice features use `live_mic.py`, `tts_inworld.py` and `voice_commands.py` from the repository root, so keep the whole repository checked out. See the root `README.md` for the optional `INWORLD_TTS_*` settings, the voice commands and WSL2 audio setup.
 
 ## 🚀 How to Run
 Launch the Streamlit dashboard:

@@ -3,8 +3,9 @@ sounddevice
 numpy
 tqdm
 matplotlib
-streamlit
+streamlit>=1.34
 pandas
 mcp
 google-genai
 python-dotenv
+requests>=2.28
