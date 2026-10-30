@@ -112,13 +112,14 @@ def get_lms():
     return LMSConnection("server.py")
 
 
-def run_lms_interaction(user_query):
+def run_lms_interaction(user_query, answer_model="gemini"):
     lms = get_lms()
     sql_resp = lms.call_tool("get_sql_from_prompt", {"p": user_query})
     query = sql_resp[0].text.strip().replace("```sql", "").replace("```", "").strip()
     db_resp = lms.call_tool("run_sql_on_csv", {"query": query})
     raw_data = db_resp[0].text
-    ai_resp = lms.call_tool("ai_response", {"question": user_query, "result": raw_data})
+    ai_resp = lms.call_tool("ai_response", {"question": user_query, "result": raw_data,
+                                            "sql": query, "answer_model": answer_model})
     final_answer = ai_resp[0].text if isinstance(ai_resp, list) else ai_resp
     return query, raw_data, final_answer
 
@@ -141,6 +142,7 @@ defaults = {
     "tts_blocked": None,       # set after a 401/402/403: voice is off for this session
     "tts_on": tts is not None,
     "hands_free": False,
+    "local_answers": False,    # phrase non-template answers with the local model instead of Gemini
 }
 for key, value in defaults.items():
     if key not in st.session_state:
@@ -195,7 +197,8 @@ def speak_in_browser(text):
 def answer_query(query, speak):
     with st.spinner("Querying LMS Server..."):
         try:
-            sql, raw, final = run_lms_interaction(query)
+            answer_model = "local" if st.session_state.local_answers else "gemini"
+            sql, raw, final = run_lms_interaction(query, answer_model)
             result = {"query": query, "sql": sql, "raw": raw, "final": final}
         except Exception as e:
             result = {"query": query, "error": str(e)}
@@ -230,6 +233,19 @@ with st.sidebar:
     )
     if st.session_state.hands_free:
         st.caption("Ask a question and pause. Say 'repeat', 'stop', 'mute', 'unmute' or 'goodbye'.")
+
+    st.subheader("🧠 Answers")
+    st.toggle(
+        "Phrase answers with local model",
+        key="local_answers",
+        help="Uses Qwen2.5-0.5B on this computer instead of Gemini to word answers. "
+             "Questions that match a template always get a fixed answer either way.",
+    )
+    if st.session_state.local_answers:
+        st.caption("Slow: roughly 5–17 s per answer on this machine. Falls back to Gemini "
+                   "when its sentence fails the checks.")
+    else:
+        st.caption("Gemini words answers to questions without a template.")
 
 speak_answers = st.session_state.tts_on and tts_ready
 

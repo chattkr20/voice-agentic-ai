@@ -134,6 +134,7 @@ import csv
 import os
 import sqlite3
 import sys
+import time
 import pandas as pd
 from pathlib import Path
 from typing import List
@@ -144,7 +145,9 @@ from mcp.types import TextContent
 from google import genai
 
 from intent_router import MIN_SIMILARITY
-from sql_templates import NO_TEMPLATE, TEMPLATES, asks_for_aggregate, build_vocabulary, fill_slots, labeled_examples, mask_entities, render
+from sql_templates import (
+    NO_TEMPLATE, TEMPLATES, asks_for_aggregate, build_vocabulary, fill_slots, fixed_answer, labeled_examples,
+    mask_entities, parse_template_comment, render)
 
 os.chdir(Path(__file__).parent)
 load_dotenv()
@@ -157,6 +160,7 @@ client = genai.Client(api_key=GOOGLE_API_KEY)
 MODEL_ID = "gemini-3.5-flash-lite" # Use your preferred model ID
 
 _router = None  # IntentClassifier, or False once loading it has failed
+_writer = None  # AnswerWriter, loaded on first use since it is off by default
 
 @mcp.tool()
 def get_student_gpa(name: str) -> str:
@@ -278,8 +282,62 @@ def run_sql_on_csv(query: str) -> str:
     except Exception as e:
         return f"Error: {e}"
 
+def load_writer():
+    global _writer
+    if _writer is None:
+        try:
+            from answer_writer import AnswerWriter
+            _writer = AnswerWriter()
+        except Exception as e:
+            print(f"Local answer model unavailable, using Gemini: {e}", file=sys.stderr)
+            _writer = False
+    return _writer
+
+def query_rows(sql: str):
+    """(columns, rows) for `sql` on the shared read-only database, or None if it doesn't run."""
+    try:
+        cursor = get_db().execute(sql)
+        return [d[0] for d in cursor.description], cursor.fetchall()
+    except Exception:
+        return None
+
+def answer_without_gemini(question: str, sql: str, answer_model: str):
+    """A template's fixed answer, or with answer_model="local" the local model's sentence; None means ask Gemini."""
+    result = query_rows(sql) if sql else None
+    if result is None:
+        return None
+    columns, rows = result
+    template = parse_template_comment(sql)
+    if template is not None:
+        answer = fixed_answer(*template, columns, rows)
+        if answer is not None:
+            print(f"Answer: fixed sentence for {template[0]}", file=sys.stderr)
+            return answer
+    if answer_model != "local":
+        return None
+    writer = load_writer()
+    if not writer:
+        return None
+    vocabulary = build_vocabulary(get_db())
+    known_names = {name for values in vocabulary.values() for value, aliases in values.items()
+                   for name in (value, *aliases)}
+    started = time.time()
+    try:
+        answer = writer.answer(question, columns, rows, mask_entities(question, vocabulary), known_names)
+    except Exception as e:
+        print(f"Local answer model failed, using Gemini: {e}", file=sys.stderr)
+        return None
+    print(f"Answer: local model {'sentence' if answer else 'rejected -> Gemini'} "
+          f"({time.time() - started:.1f}s)", file=sys.stderr)
+    return answer
+
 @mcp.tool()
-def ai_response(question: str, result: str) -> str:
+def ai_response(question: str, result: str, sql: str = "", answer_model: str = "gemini") -> str:
+    """Phrase the result as one sentence. answer_model is "gemini" (default) or "local"."""
+    answer = answer_without_gemini(question, sql, answer_model)
+    if answer is not None:
+        return answer
+
     prompt = f"""
     Question: {question}
     Extracted Data: {result}

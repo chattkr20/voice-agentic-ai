@@ -5,6 +5,7 @@ fuzzily, since Whisper misspells names), so the rendered SQL never contains free
 from the transcript. When a slot can't be filled with exactly one value the caller
 should fall back to the Gemini pipeline.
 """
+import json
 import re
 from dataclasses import dataclass
 
@@ -91,6 +92,39 @@ TEMPLATES = {
         "SELECT CourseID, CourseName, Instructor FROM courses ORDER BY CourseID",
         ("What classes are available?", "Give me the course catalog.", "Name every class.",
          "Which courses exist?")),
+}
+
+
+@dataclass(frozen=True)
+class Answer:
+    """Fixed spoken answers. {Column} is a result value (several rows' values become "A, B and C"),
+    {student}/{course}/{instructor} is the slot value, and {rows} lists `row` once per result row."""
+    one: str                 # exactly one row
+    many: str = None         # several rows; None repeats `one` for each row
+    none: str = "I couldn't find any matching records."
+    row: str = None          # per-row phrase for {rows}, which keeps paired values together
+
+
+NOT_ENROLLED = "{student} isn't enrolled in any courses."
+
+ANSWERS = {
+    "student_gpa": Answer("{Name}'s GPA is {GPA}."),
+    "student_email": Answer("{Name}'s email address is {Email}."),
+    "student_age": Answer("{Name} is {Age} years old."),
+    "student_year": Answer("{Name} is a {Grade}."),
+    "student_courses": Answer("{Name} is taking {CourseName}.", "{Name} is taking {CourseName}.", NOT_ENROLLED),
+    "student_instructors": Answer("{Name} has {Instructor} for {CourseName}.", "{Name} has {rows}.", NOT_ENROLLED,
+                                  row="{Instructor} for {CourseName}"),
+    "course_students": Answer("{Name} is enrolled in {CourseName}.", "{Name} are enrolled in {CourseName}.",
+                              "No one is enrolled in {course}."),
+    "course_instructor": Answer("{CourseName} is taught by {Instructor}."),
+    "instructor_courses": Answer("{Instructor} teaches {CourseName}.", "{Instructor} teaches {CourseName}.",
+                                 "{instructor} isn't teaching any courses."),
+    "top_gpa": Answer("{Name} has the highest GPA, {GPA}.", "{Name} share the highest GPA, {GPA}.",
+                      "There are no students."),
+    "list_students": Answer("The only student is {Name}.", "The students are {Name}.", "There are no students."),
+    "list_courses": Answer("The only course is {CourseName}, taught by {Instructor}.", "The courses are {rows}.",
+                           "There are no courses.", row="{CourseName} with {Instructor}"),
 }
 
 # Questions no template answers; a query closest to these goes to Gemini.
@@ -208,8 +242,66 @@ def quote(value):
 
 
 def render(template_id, values):
-    """Substitute already-validated slot values into the template's SQL."""
+    """Substitute already-validated slot values into the template's SQL. The first line records
+    the template and its values, so the answer can be phrased without re-classifying."""
     sql = TEMPLATES[template_id].sql
     for slot, value in values.items():
         sql = sql.replace(f":{slot}", quote(value))
-    return f"-- template: {template_id}\n{sql}"
+    return f"-- template: {template_id} {json.dumps(values)}\n{sql}"
+
+
+def parse_template_comment(sql):
+    """(template_id, slot values) from render()'s first line, or None for any other SQL."""
+    match = re.match(r"-- template: (\w+) (\{.*\})\n", sql or "")
+    if not match or match.group(1) not in TEMPLATES:
+        return None
+    try:
+        values = json.loads(match.group(2))
+    except ValueError:
+        return None
+    return match.group(1), values
+
+
+PLACEHOLDER = re.compile(r"\{([^{}]+)\}")
+
+
+def spoken_list(values):
+    values = list(values)
+    return values[0] if len(values) == 1 else ", ".join(values[:-1]) + " and " + values[-1]
+
+
+def format_value(value):
+    """Floats are rounded for speech (3.575 -> 3.58, 4.0 -> 4)."""
+    if isinstance(value, float):
+        return f"{value:.2f}".rstrip("0").rstrip(".")
+    return str(value)
+
+
+def fill(sentence, columns, rows, slots=None, row=None):
+    """Substitute result values into `sentence`; see Answer for what each placeholder means."""
+    index = {c: i for i, c in enumerate(columns)}
+    slots = slots or {}
+
+    def value(match):
+        name = match.group(1)
+        if name == "rows":
+            return spoken_list(fill(row, columns, [r]) for r in rows)
+        if name in index:
+            return spoken_list(dict.fromkeys(format_value(r[index[name]]) for r in rows))
+        return str(slots[name])
+
+    return PLACEHOLDER.sub(value, sentence)
+
+
+def fixed_answer(template_id, slots, columns, rows):
+    """The template's spoken answer for these rows, or None if a value is missing."""
+    answer = ANSWERS[template_id]
+    if any(value is None for r in rows for value in r):
+        return None
+    if not rows:
+        return fill(answer.none, columns, rows, slots)
+    if len(rows) == 1:
+        return fill(answer.one, columns, rows, slots)
+    if answer.many is None:
+        return " ".join(fill(answer.one, columns, [r], slots) for r in rows)
+    return fill(answer.many, columns, rows, slots, answer.row)
