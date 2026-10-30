@@ -133,6 +133,7 @@
 import csv
 import os
 import sqlite3
+import sys
 import pandas as pd
 from pathlib import Path
 from typing import List
@@ -142,6 +143,9 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import TextContent
 from google import genai
 
+from intent_router import MIN_SIMILARITY
+from sql_templates import NO_TEMPLATE, TEMPLATES, asks_for_aggregate, build_vocabulary, fill_slots, labeled_examples, mask_entities, render
+
 os.chdir(Path(__file__).parent)
 load_dotenv()
 
@@ -150,7 +154,9 @@ mcp = FastMCP("student-server")
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 client = genai.Client(api_key=GOOGLE_API_KEY)
 
-MODEL_ID = "gemini-2.5-flash-lite" # Use your preferred model ID
+MODEL_ID = "gemini-3.5-flash-lite" # Use your preferred model ID
+
+_router = None  # IntentClassifier, or False once loading it has failed
 
 @mcp.tool()
 def get_student_gpa(name: str) -> str:
@@ -176,8 +182,45 @@ def analyze_student_progress(name: str) -> str:
                 return response.text.strip()
     return f"No record found for {name}."
 
+def load_router():
+    global _router
+    if _router is None:
+        try:
+            from intent_router import IntentClassifier
+            _router = IntentClassifier(labeled_examples())
+        except Exception as e:
+            # stdout is the MCP channel; diagnostics go to stderr
+            print(f"Intent classifier unavailable, using Gemini for every query: {e}", file=sys.stderr)
+            _router = False
+    return _router
+
+def template_sql(p: str):
+    """SQL from a pre-written template when the classifier matches one and its slots fill, else None."""
+    router = load_router()
+    if not router:
+        return None
+    if asks_for_aggregate(p):
+        print("Intent: counting/comparing question -> Gemini", file=sys.stderr)
+        return None
+    vocabulary = build_vocabulary(get_db())
+    try:
+        template_id, similarity = router.classify(mask_entities(p, vocabulary))
+    except Exception as e:
+        print(f"Intent classification failed, using Gemini: {e}", file=sys.stderr)
+        return None
+    values = None
+    if template_id != NO_TEMPLATE and similarity >= MIN_SIMILARITY:
+        values = fill_slots(p, TEMPLATES[template_id].slots, vocabulary)
+    print(f"Intent: {template_id} ({similarity:.2f}) slots={values} -> "
+          f"{'template' if values is not None else 'Gemini'}", file=sys.stderr)
+    return None if values is None else render(template_id, values)
+
 @mcp.tool()
 def get_sql_from_prompt(p: str) -> str:
+    sql = template_sql(p)
+    if sql is not None:
+        return sql
+
     # Updated schema to include all LMS tables
     schema = """
     Tables:
@@ -193,21 +236,35 @@ def get_sql_from_prompt(p: str) -> str:
     except Exception as e:
         return f"Error generating SQL: {str(e)}"
 
+TABLE_FILES = {"students": "data.csv", "courses": "courses.csv", "enrollments": "enrollments.csv"}
+
+_db = None
+_db_mtimes = None
+
+def get_db() -> sqlite3.Connection:
+    """Return the shared in-memory database, (re)loading the CSVs only when one has changed on disk."""
+    global _db, _db_mtimes
+    mtimes = {path: os.path.getmtime(path) for path in TABLE_FILES.values()}
+    if _db is None or mtimes != _db_mtimes:
+        if _db is not None:
+            _db.close()
+        _db = sqlite3.connect(":memory:")
+        for table, path in TABLE_FILES.items():
+            pd.read_csv(path).to_sql(table, _db, index=False, if_exists="replace")
+        # generated SQL must not be able to alter the shared tables between queries
+        _db.execute("PRAGMA query_only = ON")
+        _db_mtimes = mtimes
+    return _db
+
 @mcp.tool()
 def run_sql_on_csv(query: str) -> str:
     query = query.text if isinstance(query, TextContent) else str(query)
-    
-    try:
-        # Load all CSVs into the in-memory database
-        conn = sqlite3.connect(":memory:")
-        pd.read_csv("data.csv").to_sql("students", conn, index=False, if_exists="replace")
-        pd.read_csv("courses.csv").to_sql("courses", conn, index=False, if_exists="replace")
-        pd.read_csv("enrollments.csv").to_sql("enrollments", conn, index=False, if_exists="replace")
 
-        cursor = conn.cursor()
+    try:
+        cursor = get_db().cursor()
         cursor.execute(query)
         rows = cursor.fetchall()
-        
+
         if not rows:
             return "No results found."
 
@@ -216,7 +273,6 @@ def run_sql_on_csv(query: str) -> str:
         for row in rows:
             result.append(", ".join(str(cell) for cell in row))
 
-        conn.close()
         return "\n".join(result)
 
     except Exception as e:
@@ -236,4 +292,6 @@ def ai_response(question: str, result: str) -> str:
         return f"Error: {str(e)}"
 
 if __name__ == "__main__":
+    get_db()
+    load_router()
     mcp.run()

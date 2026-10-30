@@ -1,4 +1,5 @@
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -28,7 +29,7 @@ HANDS_FREE_MARGIN = 0.8     # seconds to wait after a spoken answer before liste
 HANDS_FREE_MAX_WAIT = 8.0   # each listen gives up after this long without speech, then re-arms
 
 st.set_page_config(page_title="Personal AI-LMS", layout="wide")
-st.title("🎓 Headless LMS Dashboard")
+st.title("🎓 Agentic Data Retrieval Dashboard")
 
 
 @st.cache_resource
@@ -50,19 +51,76 @@ def synthesize_speech(text, voice_id, model_id, speaking_rate, sample_rate):
     return get_tts().synthesize_pcm(text, sample_rate)
 
 
-async def run_lms_interaction(user_query):
-    client = MCPClient()
-    try:
-        await client.connect_to_server("server.py")
-        sql_resp = await client.call_tool("get_sql_from_prompt", {"p": user_query})
-        query = sql_resp[0].text.strip().replace("```sql", "").replace("```", "").strip()
-        db_resp = await client.call_tool("run_sql_on_csv", {"query": query})
-        raw_data = db_resp[0].text
-        ai_resp = await client.call_tool("ai_response", {"question": user_query, "result": raw_data})
-        final_answer = ai_resp[0].text if isinstance(ai_resp, list) else ai_resp
-        return query, raw_data, final_answer
-    finally:
-        await client.exit_stack.aclose()
+class LMSConnection:
+    """One MCP server process shared by every query.
+
+    asyncio.run() would close the session after each query, so the session lives on
+    its own event loop in a background thread and tool calls are submitted to it.
+    """
+
+    def __init__(self, server_script):
+        self.server_script = server_script
+        self.loop = asyncio.new_event_loop()
+        threading.Thread(target=self.loop.run_forever, daemon=True).start()
+        self.client = None
+        self._stop = None
+        self._task = None
+        self._lock = asyncio.Lock()
+        # start the server now so the first query doesn't wait for it
+        asyncio.run_coroutine_threadsafe(self._ensure_client(), self.loop)
+
+    async def _hold_session(self, ready, stop):
+        # stdio_client's cancel scopes must be exited by the task that entered them
+        client = MCPClient()
+        try:
+            await client.connect_to_server(self.server_script)
+            ready.set_result(client)
+            await stop.wait()
+        except Exception as e:
+            if not ready.done():
+                ready.set_exception(e)
+        finally:
+            await client.exit_stack.aclose()
+
+    async def _ensure_client(self, replace=None):
+        async with self._lock:
+            if self.client is None or self.client is replace:
+                if self._stop is not None:
+                    self._stop.set()
+                self.client = None
+                self._stop = asyncio.Event()
+                ready = self.loop.create_future()
+                self._task = self.loop.create_task(self._hold_session(ready, self._stop))
+                self.client = await ready
+            return self.client
+
+    async def _call_tool(self, tool_name, tool_args):
+        client = await self._ensure_client()
+        try:
+            return await client.call_tool(tool_name, tool_args)
+        except Exception:
+            # the server process died or its pipe broke: start a fresh one and retry once
+            client = await self._ensure_client(replace=client)
+            return await client.call_tool(tool_name, tool_args)
+
+    def call_tool(self, tool_name, tool_args):
+        return asyncio.run_coroutine_threadsafe(self._call_tool(tool_name, tool_args), self.loop).result()
+
+
+@st.cache_resource
+def get_lms():
+    return LMSConnection("server.py")
+
+
+def run_lms_interaction(user_query):
+    lms = get_lms()
+    sql_resp = lms.call_tool("get_sql_from_prompt", {"p": user_query})
+    query = sql_resp[0].text.strip().replace("```sql", "").replace("```", "").strip()
+    db_resp = lms.call_tool("run_sql_on_csv", {"query": query})
+    raw_data = db_resp[0].text
+    ai_resp = lms.call_tool("ai_response", {"question": user_query, "result": raw_data})
+    final_answer = ai_resp[0].text if isinstance(ai_resp, list) else ai_resp
+    return query, raw_data, final_answer
 
 
 tts = get_tts()
@@ -135,9 +193,9 @@ def speak_in_browser(text):
 
 
 def answer_query(query, speak):
-    with st.spinner("Connecting to LMS Server..."):
+    with st.spinner("Querying LMS Server..."):
         try:
-            sql, raw, final = asyncio.run(run_lms_interaction(query))
+            sql, raw, final = run_lms_interaction(query)
             result = {"query": query, "sql": sql, "raw": raw, "final": final}
         except Exception as e:
             result = {"query": query, "error": str(e)}
