@@ -1,14 +1,16 @@
 # Voice-Activated LMS (Whisper + MCP)
 
-Live microphone transcription using OpenAI Whisper, connected to a headless LMS backend via MCP (Model Context Protocol), with a Streamlit UI. Answers are spoken aloud with [Inworld TTS](https://docs.inworld.ai/tts/synthesize-speech), hands-free.
+Live microphone transcription using OpenAI Whisper, connected to a headless LMS backend via MCP (Model Context Protocol), with a Streamlit UI. Common questions are answered by small local models and pre-written SQL templates; Gemini handles the rest. Answers are spoken aloud with [Inworld TTS](https://docs.inworld.ai/tts/synthesize-speech), hands-free.
+
+For how the pieces fit together (processes, threading, the request pipeline, known gaps), see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## What it does
 
 Speak a question about the LMS (e.g., *"Which instructor is teaching Alice Johnson?"*) and the system:
 1. Transcribes your speech in real time using Whisper
-2. Converts the question to SQL via an LLM
-3. Runs the query against the LMS database
-4. Returns a natural language answer in the UI
+2. Converts the question to SQL: a local intent classifier picks one of 12 pre-written SQL templates and fills in names from the database; questions no template covers go to Gemini
+3. Runs the query against the LMS database (read-only, in-memory SQLite built from the CSVs)
+4. Phrases the result as one sentence: a fixed sentence for template questions, otherwise Gemini (or, optionally, a small local LLM)
 5. Speaks the answer aloud (Inworld TTS) and listens for your next question or a voice command
 
 ## Project structure
@@ -23,11 +25,18 @@ voice-agentic-ai/
 ├── MCP_LMS/
 │   └── MCP_Complete_Final/
 │       ├── app.py           # Streamlit UI with 🎤 mic button
-│       ├── server.py        # MCP server exposing LMS tools
+│       ├── server.py        # MCP server exposing LMS tools; routes between templates, local models and Gemini
 │       ├── client.py        # MCP client
+│       ├── sql_templates.py # SQL templates, fixed answers, fuzzy name matching / slot filling
+│       ├── intent_router.py # k-NN intent classifier over sentence embeddings
+│       ├── answer_writer.py # Optional local LLM that phrases non-template answers
 │       ├── data.csv         # Student data
 │       ├── courses.csv      # Course catalog
 │       └── enrollments.csv
+├── models/
+│   ├── intent_encoder/      # all-MiniLM-L6-v2 weights (~91 MB), used by intent_router.py
+│   └── answer_writer/       # Qwen2.5-0.5B-Instruct weights (~988 MB), used by answer_writer.py
+├── ARCHITECTURE.md          # Design and request-pipeline details
 ├── benchmarks/              # Model size evaluation scripts and outputs
 │   ├── live.py              # Batch transcription of .flac audio files
 │   ├── whisper_llm.py       # Single-file transcription test
@@ -49,13 +58,25 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+The local model weights in `models/` are committed to the repository (about 1.1 GB, plain git, not LFS), so a full clone already has them; nothing is downloaded from Hugging Face at runtime.
+
 Create a `.env` file inside `MCP_LMS/MCP_Complete_Final/`:
 ```
 GOOGLE_API_KEY=your_key_here
 INWORLD_API_KEY=your_inworld_base64_credential
 ```
 
-The Google key can be obtained from [Google AI Studio](https://aistudio.google.com/). Click **"Create API Key"** and copy the generated key into your `.env` file.
+The Google key can be obtained from [Google AI Studio](https://aistudio.google.com/). Click **"Create API Key"** and copy the generated key into your `.env` file. It is used for the Gemini fallback (`gemini-3.5-flash-lite`, `MODEL_ID` in `server.py`); questions that match a template are answered without calling Gemini at all.
+
+### Local models (templates and answer phrasing)
+
+The MCP server tries cheap local paths first and calls Gemini only when they cannot handle the question:
+
+- **SQL templates.** `intent_router.py` embeds the question with all-MiniLM-L6-v2 (names masked out, so it compares *what* is asked, not *who* about) and takes a top-3 vote over the example phrasings in `sql_templates.py`. If the best match is a template with similarity ≥ 0.6, and every slot (student, course, instructor) fuzzy-matches exactly one name in the database, the template's SQL is used. Counting, averaging, filtering and comparing questions ("how many…", "average…", "above 3.0") always go to Gemini. Slot values come only from the database, never from the transcript.
+- **Fixed answers.** Template questions get a fixed sentence filled with the result values, e.g. *"Alice Johnson has Dr. Smith for Cloud Data Management."*
+- **Local answer writer** (opt-in). With the Streamlit sidebar toggle **Phrase answers with local model**, non-template answers are phrased by Qwen2.5-0.5B-Instruct instead of Gemini. The model only sees the question, column names and row count, and writes a sentence with `{Column}` placeholders that code fills in, so it cannot misquote data; sentences that fail the checks fall back to Gemini. It is slow on CPU (roughly 5–17 s per answer).
+
+The server logs each routing decision (`Intent: <template> (<similarity>) slots={...} -> template` or `-> Gemini`) to stderr. If a model fails to load, the server quietly uses Gemini for the rest of the session.
 
 ### Spoken answers (Inworld TTS)
 
@@ -98,7 +119,7 @@ python live_mic.py
 ```bash
 python voice_lms_agent.py
 ```
-The answer is printed, then spoken. The agent keeps listening, so no keyboard is needed. By default it is half-duplex: mic audio heard while the answer plays, and for `--echo-tail` seconds afterwards, is ignored, and so is anything said while the LMS was thinking.
+The answer is printed, then spoken. Template SQL is used here too, but the terminal agent always phrases the answer with Gemini (it does not yet use the fixed answers or the local writer). The agent keeps listening, so no keyboard is needed. By default it is half-duplex: mic audio heard while the answer plays, and for `--echo-tail` seconds afterwards, is ignored, and so is anything said while the LMS was thinking.
 
 | Flag | Default | Meaning |
 |---|---|---|
@@ -147,4 +168,12 @@ or set `INWORLD_TTS_OUTPUT_DEVICE=pulse`. If the output device refuses 24 kHz, t
 ```bash
 python -m unittest discover -s tests -v
 ```
-The tests fake HTTP and the sound device, so they need no network, API key or audio hardware.
+The tests fake HTTP and the sound device, so they need no network, API key or audio hardware. `test_intent_router.py` runs the real encoder from `models/intent_encoder` (skipped if it is missing); `test_answer_writer.py` fakes the LLM.
+
+| File | Covers |
+|---|---|
+| `test_voice_commands.py` | Command parsing, hallucination and echo filters |
+| `test_tts_inworld.py` | TTS config, key handling, text cleanup, chunking, retries, `Speaker` |
+| `test_sql_templates.py` | Normalisation, name matching, slot filling, SQL rendering, fixed answers |
+| `test_intent_router.py` | Held-out routing accuracy of the intent classifier |
+| `test_answer_writer.py` | Placeholder validation and filling for the local answer writer |
