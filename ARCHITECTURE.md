@@ -50,7 +50,7 @@ The system has three layers:
 | `MCP_LMS/MCP_Complete_Final/answer_writer.py` | `AnswerWriter`: the local LLM writes a sentence with `{Column}` placeholders, code checks it, then fills in the values |
 | `MCP_LMS/MCP_Complete_Final/*.csv` | The LMS data: `data.csv` (the `students` table), `courses.csv`, `enrollments.csv` |
 | `models/intent_encoder/` | all-MiniLM-L6-v2 weights and tokenizer (about 91 MB) |
-| `models/answer_writer/` | Qwen2.5-0.5B-Instruct weights and tokenizer (about 988 MB) |
+| `models/answer_writer/` | Qwen2.5-0.5B-Instruct config and tokenizer. The weights (`model.safetensors`, about 988 MB) are git-ignored and downloaded separately (see README) |
 | `tests/` | `unittest` suite (see [Testing](#testing)) |
 | `benchmarks/` | Offline Whisper model-size evaluation (accuracy vs. runtime). Not used at runtime |
 
@@ -174,5 +174,4 @@ Run `python -m unittest discover -s tests -v`. The tests fake HTTP and the sound
 - **Gemini SQL is not validated** before it runs. Read-only mode prevents writes, but a bad query comes back as `"Error: ..."` text, which is then sent to Gemini or spoken as the fallback apology.
 - **Unused tools.** `get_student_gpa` and `analyze_student_progress` are still exposed by the server, but no front end calls them. `server.py` and `client.py` also keep the previous versions as commented-out code at the top of the file.
 - **Local TTS was never wired in.** `models/local_tts/codec/model_config.json` (xcodec2) and `third_party/inworld-tts` are prepared but nothing imports them. `third_party/inworld-tts` is committed as a submodule gitlink with no `.gitmodules` entry, so `git submodule` commands fail on it. The untracked `local_tts/` directory contains only `__pycache__`.
-- **Large weights are in plain git.** The model weights (about 1.1 GB together) are committed as ordinary git objects, not with Git LFS.
-- **Outdated READMEs.** The READMEs describe the pipeline as Gemini-only and do not mention the intent router, templates or answer writer. `MCP_LMS/README.md` also still names Gemini 2.5 Flash-Lite.
+- **Answer-writer weights are not in git.** `models/answer_writer/model.safetensors` (988 MB) exceeds GitHub's 100 MB file limit, so it is git-ignored and downloaded from Hugging Face (see README). The intent encoder's weights (about 91 MB) are committed as an ordinary git object, not with Git LFS.

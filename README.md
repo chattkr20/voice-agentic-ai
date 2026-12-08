@@ -35,7 +35,7 @@ voice-agentic-ai/
 │       └── enrollments.csv
 ├── models/
 │   ├── intent_encoder/      # all-MiniLM-L6-v2 weights (~91 MB), used by intent_router.py
-│   └── answer_writer/       # Qwen2.5-0.5B-Instruct weights (~988 MB), used by answer_writer.py
+│   └── answer_writer/       # Qwen2.5-0.5B-Instruct config + tokenizer, used by answer_writer.py (weights downloaded separately)
 ├── ARCHITECTURE.md          # Design and request-pipeline details
 ├── benchmarks/              # Model size evaluation scripts and outputs
 │   ├── live.py              # Batch transcription of .flac audio files
@@ -58,7 +58,12 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-The local model weights in `models/` are committed to the repository (about 1.1 GB, plain git, not LFS), so a full clone already has them; nothing is downloaded from Hugging Face at runtime.
+The intent classifier's weights (`models/intent_encoder/`, about 91 MB) come with the repository. The answer writer's weights are too large for GitHub (988 MB), so download them once into `models/answer_writer/` (pinned to the revision the code was tested with):
+```bash
+curl -L -o models/answer_writer/model.safetensors \
+  https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/resolve/7ae557604adf67be50417f59c2c2f167def9a775/model.safetensors
+```
+This is only needed for the optional **Phrase answers with local model** setting; without the file the server uses Gemini for those answers. Nothing is downloaded from Hugging Face at runtime.
 
 Create a `.env` file inside `MCP_LMS/MCP_Complete_Final/`:
 ```

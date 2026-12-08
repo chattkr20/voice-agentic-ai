@@ -4,3 +4,5 @@ __pycache__/
 .DS_Store
 .env
 *.mp3
+# 988 MB, over GitHub's file limit; download instructions in README.md
+models/answer_writer/model.safetensors

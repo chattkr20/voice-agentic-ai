@@ -25,7 +25,7 @@ See the root [`ARCHITECTURE.md`](../ARCHITECTURE.md) for the full request pipeli
 ## 📋 Prerequisites
 - Python 3.10+
 - A Google Gemini API Key (the fallback uses `gemini-3.5-flash-lite`, set by `MODEL_ID` in `server.py`)
-- The local model weights in the repository's `models/` folder (`intent_encoder/`, and `answer_writer/` for local answer phrasing). They come with a full clone of the repository; without them the server falls back to Gemini.
+- The local models in the repository's `models/` folder. `intent_encoder/` comes with the repository. The answer writer's weights (988 MB, only needed for local answer phrasing) must be downloaded once into `models/answer_writer/`; see the root `README.md`. Without them the server falls back to Gemini.
 
 ## ⚙️ Setup & Installation
 1. **Install Dependencies**:
